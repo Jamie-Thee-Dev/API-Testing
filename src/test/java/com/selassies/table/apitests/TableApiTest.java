@@ -116,7 +116,7 @@ class TableApiTest {
     }
 
     @Test
-    @DisplayName("T6 POST /api/tables with a blank label and zero seats returns 400 with field detail")
+    @DisplayName("T6 POST /api/tables with a blank label and zero seats returns 400 per field")
     void rejectsAnInvalidTable() {
         given()
                 .spec(Api.spec())

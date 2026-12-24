@@ -2,10 +2,11 @@ package com.selassies.table.apitests.support;
 
 import com.atlassian.oai.validator.OpenApiInteractionValidator;
 import com.atlassian.oai.validator.report.LevelResolver;
-import com.atlassian.oai.validator.report.ValidationReport;
 import com.atlassian.oai.validator.restassured.OpenApiValidationFilter;
 
 import java.nio.file.Path;
+
+import static com.atlassian.oai.validator.report.ValidationReport.Level.IGNORE;
 
 /**
  * Checks every response against the API's published OpenAPI spec.
@@ -23,12 +24,12 @@ final class ContractValidation {
     }
 
     static OpenApiValidationFilter filter() {
-        String specLocation = Path.of(Settings.get("CONTRACT_SPEC", DEFAULT_SPEC)).toUri().toString();
+        Path spec = Path.of(Settings.get("CONTRACT_SPEC", DEFAULT_SPEC));
         OpenApiInteractionValidator validator = OpenApiInteractionValidator
-                .createForSpecificationUrl(specLocation)
+                .createForSpecificationUrl(spec.toUri().toString())
                 .withLevelResolver(LevelResolver.create()
-                        .withLevel("validation.request", ValidationReport.Level.IGNORE)
-                        .withLevel("validation.response.status.unknown", ValidationReport.Level.IGNORE)
+                        .withLevel("validation.request", IGNORE)
+                        .withLevel("validation.response.status.unknown", IGNORE)
                         .build())
                 .build();
         return new OpenApiValidationFilter(validator);

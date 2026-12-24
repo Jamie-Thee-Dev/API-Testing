@@ -64,7 +64,7 @@ class ReservationApiTest {
     }
 
     @Test
-    @DisplayName("R3 POST /api/reservations returns 201, a Location header and the stored reservation")
+    @DisplayName("R3 POST /api/reservations returns 201, a Location header and the reservation")
     void createsAReservation() {
         long tableId = Fixtures.createTable(4);
 
@@ -75,7 +75,8 @@ class ReservationApiTest {
                 .post("/api/reservations")
         .then()
                 .statusCode(201)
-                .header("Location", response -> endsWith("/api/reservations/" + response.path("id")))
+                .header("Location",
+                        response -> endsWith("/api/reservations/" + response.path("id")))
                 .body("id", notNullValue())
                 .body("tableId", equalTo((int) tableId))
                 .body("date", equalTo(TestData.FUTURE_DATE))
@@ -122,7 +123,8 @@ class ReservationApiTest {
     @Test
     @DisplayName("R6 DELETE /api/reservations/{id} returns 204 and the reservation is gone")
     void deletesAReservation() {
-        long reservationId = Fixtures.createReservation(Fixtures.createTable(4), TestData.FUTURE_DATE);
+        long tableId = Fixtures.createTable(4);
+        long reservationId = Fixtures.createReservation(tableId, TestData.FUTURE_DATE);
 
         given()
                 .spec(Api.spec())
@@ -138,7 +140,7 @@ class ReservationApiTest {
     }
 
     @Test
-    @DisplayName("R7 POST /api/reservations without a date and with party size 0 returns 400 with field detail")
+    @DisplayName("R7 POST /api/reservations with no date and party size 0 returns 400 per field")
     void rejectsAnInvalidReservation() {
         given()
                 .spec(Api.spec())

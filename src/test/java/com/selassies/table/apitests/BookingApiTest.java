@@ -227,7 +227,7 @@ class BookingApiTest {
 
     @Test
     @Story("Validation")
-    @DisplayName("B12 POST /api/bookings with missing and invalid fields returns 400 with field detail")
+    @DisplayName("B12 POST /api/bookings with missing and invalid fields returns 400 per field")
     void rejectsAnInvalidBooking() {
         given()
                 .spec(Api.spec())
