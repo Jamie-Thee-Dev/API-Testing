@@ -1,0 +1,7 @@
+target/
+# The API under test is checked out here, by the pipeline or by hand. It has its own repository.
+api/
+.idea/
+.vscode/
+*.iml
+.DS_Store
