@@ -9,11 +9,34 @@ response against the API's OpenAPI spec, and runs in Docker on every push.
 | What | Where |
 | --- | --- |
 | Test plan (written before the first test) | [TESTPLAN.md](TESTPLAN.md) |
-| REST Assured project | `pom.xml`, `src/test/java/com/selassies/table/apitests/` |
+| REST Assured project | `pom.xml`, `src/test/java/api/`, `src/test/resources/` |
 | Postman collection | `postman/selassies-table.postman_collection.json` |
-| Dockerfile and pipeline | `Dockerfile`, `run-tests.sh`, `.github/workflows/api-tests.yml` |
+| Docker and pipeline | `docker/Dockerfile`, `docker/docker-compose.yml`, `.github/workflows/api-tests.yml` |
 | Sample Allure reports | `docs/sample-allure-report.html` (all green), `docs/sample-allure-report-with-failures.html` |
 | Test note and rationale | this file |
+
+## Project layout
+
+```
+.github/workflows/api-tests.yml   pipeline: runs on every push
+docker/                           Dockerfile (the suite) and docker-compose.yml (API + suite)
+src/test/java/api/
+  base/BaseTest.java              base URI, request logging, Allure and contract filters
+  specs/                          RequestSpecs (JSON, Idempotency-Key), ResponseSpecs (ApiError)
+  models/                         Table, Reservation, Booking request bodies
+  tests/                          one folder per feature: tables, reservations, bookings,
+                                  availability
+  utils/                          Config, ContractValidation, Fixtures, TestData, TestDataReader
+src/test/resources/
+  testdata/                       invalid request bodies used by the 400 tests
+  config/dev.properties           base URL and spec location for local runs
+  allure.properties               where Allure writes its raw results
+target/allure-results/            raw results that become the Allure report
+```
+
+Every test class extends `BaseTest`. Packages start at `api` to match the course's sample
+layout, rather than the reversed-domain style the AmaliTech Java standards use for
+application code.
 
 ## Running it
 
@@ -27,17 +50,19 @@ mvn allure:report                   # writes target/site/allure-maven-plugin/ind
 ```
 
 `api/` is ignored by git. It is there so the suite can read the API's `docs/openapi.yaml`.
-`API_BASE_URL` and `CONTRACT_SPEC` override the server and the spec location.
+Settings come from `src/test/resources/config/dev.properties`; the environment variables
+`API_BASE_URL` and `CONTRACT_SPEC` override them, and `TEST_ENV` picks a different file.
 
-With Docker, from this folder, with `api/` cloned and the API running:
+With Docker, from this folder, with `api/` cloned. Compose starts the API, waits until it
+answers, then runs the suite:
 
 ```bash
-docker build -t selassies-api-tests .
-docker run --rm --network host -v "$PWD/target:/suite/target" selassies-api-tests
+docker compose -f docker/docker-compose.yml up --build --abort-on-container-exit --exit-code-from tests
 ```
 
-The container runs the tests, always builds the Allure report, and exits with the tests'
-result.
+The test container runs `mvn test`, then always builds the Allure report (a failing run needs
+it most), then exits with the tests' own result, so a failure still fails the run. That is one
+line at the end of `docker/Dockerfile`.
 
 The Postman collection runs top to bottom against a running API, in Postman or with
 `npx newman run postman/selassies-table.postman_collection.json`.
@@ -45,8 +70,8 @@ The Postman collection runs top to bottom against a running API, in Postman or w
 ## The pipeline
 
 `.github/workflows/api-tests.yml` runs on every push, on pull requests, and on demand. It
-checks out this suite and the API repository, builds and starts the API, waits until
-`/v3/api-docs` answers, builds the test image, and runs it. A failing test makes the container
+checks out this suite and the API repository, then runs `docker/docker-compose.yml`: one
+container starts the API, and once `/v3/api-docs` answers, a second runs the suite against it. A failing test makes the container
 exit non-zero, which fails the job. The publish steps run whether the tests passed or not and
 upload two artifacts, kept for 30 days:
 
@@ -97,7 +122,7 @@ Each response is checked in three layers:
 2. Explicit assertions check values: what the test sent comes back unchanged, and generated
    fields such as `id`, `status` and `Location` are right. The spec marks no field as
    required, so the validator alone cannot catch a missing field. These assertions do.
-3. Every error response goes through one shared check, `ApiErrors.apiError(status)`, which
+3. Every error response goes through one shared check, `ResponseSpecs.apiError(status)`, which
    requires the full `ApiError` shape: `timestamp`, `status`, `error`, `message` and `fields`.
    Tests add the specific `fields` entry they expect, such as `fields.partySize`.
 
@@ -125,7 +150,7 @@ on bookings. The suite takes that without a rewrite:
 - When the API publishes a new spec, the validator picks it up on the next run, because it
   reads the spec from the API repository.
 - New waitlist tests reuse what is there: `Fixtures` for a table and a booking that fills a
-  slot, `ApiErrors` for error shapes, and `sendAtOnce` in `BookingRaceTest` for two diners
+  slot, `ResponseSpecs` for error shapes, `models/Booking` for request bodies, and `sendAtOnce` in `BookingRaceTest` for two diners
   claiming a freed table at the same moment.
 
 ## Improvement beyond the brief: concurrent request tests

@@ -1,4 +1,7 @@
-package com.selassies.table.apitests.support;
+package api.utils;
+
+import api.models.Booking;
+import api.specs.RequestSpecs;
 
 import static io.restassured.RestAssured.given;
 
@@ -13,30 +16,28 @@ public final class Fixtures {
 
     /** Creates a table only this test uses, so tests never compete for a table or slot. */
     public static long createTable(int seats) {
-        return given().spec(Api.spec()).body(TestData.table(seats))
+        return given().spec(RequestSpecs.json()).body(TestData.table(seats))
                 .when().post("/api/tables")
                 .then().statusCode(201)
                 .extract().jsonPath().getLong("id");
     }
 
     public static long createReservation(long tableId, String date) {
-        return given().spec(Api.spec()).body(TestData.reservation(tableId, date, 2))
+        return given().spec(RequestSpecs.json()).body(TestData.reservation(tableId, date))
                 .when().post("/api/reservations")
                 .then().statusCode(201)
                 .extract().jsonPath().getLong("id");
     }
 
-    public static long createBooking(long tableId, String time) {
-        return given().spec(Api.spec())
-                .header("Idempotency-Key", TestData.newIdempotencyKey())
-                .body(TestData.booking(tableId, time))
+    public static long createBooking(Booking booking) {
+        return given().spec(RequestSpecs.booking(TestData.newIdempotencyKey())).body(booking)
                 .when().post("/api/bookings")
                 .then().statusCode(201)
                 .extract().jsonPath().getLong("id");
     }
 
     public static void cancelBooking(long bookingId) {
-        given().spec(Api.spec())
+        given().spec(RequestSpecs.json())
                 .when().post("/api/bookings/{id}/cancellation", bookingId)
                 .then().statusCode(200);
     }

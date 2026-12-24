@@ -1,17 +1,18 @@
-package com.selassies.table.apitests;
+package api.tests.reservations;
 
-import com.selassies.table.apitests.support.Api;
-import com.selassies.table.apitests.support.Fixtures;
-import com.selassies.table.apitests.support.TestData;
+import api.base.BaseTest;
+import api.models.Reservation;
+import api.specs.RequestSpecs;
+import api.utils.Fixtures;
+import api.utils.TestData;
+import api.utils.TestDataReader;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import java.util.Map;
-
-import static com.selassies.table.apitests.support.ApiErrors.apiError;
+import static api.specs.ResponseSpecs.apiError;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.emptyString;
 import static org.hamcrest.Matchers.endsWith;
@@ -23,7 +24,7 @@ import static org.hamcrest.Matchers.notNullValue;
 
 @Epic("Selassie's Table API")
 @Feature("Reservations")
-class ReservationApiTest {
+class ReservationApiTest extends BaseTest {
 
     private static final long UNKNOWN_ID = 999_999L;
     private static final String FILTER_DATE = "2098-03-14";
@@ -32,7 +33,7 @@ class ReservationApiTest {
     @DisplayName("R1 GET /api/reservations lists reservations with every contract field")
     void listsReservations() {
         given()
-                .spec(Api.spec())
+                .spec(RequestSpecs.json())
         .when()
                 .get("/api/reservations")
         .then()
@@ -53,7 +54,7 @@ class ReservationApiTest {
         long reservationId = Fixtures.createReservation(Fixtures.createTable(4), FILTER_DATE);
 
         given()
-                .spec(Api.spec())
+                .spec(RequestSpecs.json())
                 .queryParam("date", FILTER_DATE)
         .when()
                 .get("/api/reservations")
@@ -67,10 +68,11 @@ class ReservationApiTest {
     @DisplayName("R3 POST /api/reservations returns 201, a Location header and the reservation")
     void createsAReservation() {
         long tableId = Fixtures.createTable(4);
+        Reservation reservation = TestData.reservation(tableId, TestData.FUTURE_DATE);
 
         given()
-                .spec(Api.spec())
-                .body(TestData.reservation(tableId, TestData.FUTURE_DATE, 3))
+                .spec(RequestSpecs.json())
+                .body(reservation)
         .when()
                 .post("/api/reservations")
         .then()
@@ -79,11 +81,11 @@ class ReservationApiTest {
                         response -> endsWith("/api/reservations/" + response.path("id")))
                 .body("id", notNullValue())
                 .body("tableId", equalTo((int) tableId))
-                .body("date", equalTo(TestData.FUTURE_DATE))
-                .body("time", equalTo(TestData.EVENING + ":00"))
-                .body("partySize", equalTo(3))
-                .body("guestName", equalTo(TestData.GUEST_NAME))
-                .body("phone", equalTo(TestData.PHONE));
+                .body("date", equalTo(reservation.date()))
+                .body("time", equalTo(reservation.time() + ":00"))
+                .body("partySize", equalTo(reservation.partySize()))
+                .body("guestName", equalTo(reservation.guestName()))
+                .body("phone", equalTo(reservation.phone()));
     }
 
     @Test
@@ -93,7 +95,7 @@ class ReservationApiTest {
         long reservationId = Fixtures.createReservation(tableId, TestData.FUTURE_DATE);
 
         given()
-                .spec(Api.spec())
+                .spec(RequestSpecs.json())
         .when()
                 .get("/api/reservations/{id}", reservationId)
         .then()
@@ -108,10 +110,11 @@ class ReservationApiTest {
     void updatesAReservation() {
         long tableId = Fixtures.createTable(4);
         long reservationId = Fixtures.createReservation(tableId, TestData.FUTURE_DATE);
+        Reservation changed = TestData.reservation(tableId, TestData.FUTURE_DATE).withPartySize(4);
 
         given()
-                .spec(Api.spec())
-                .body(TestData.reservation(tableId, TestData.FUTURE_DATE, 4))
+                .spec(RequestSpecs.json())
+                .body(changed)
         .when()
                 .put("/api/reservations/{id}", reservationId)
         .then()
@@ -127,14 +130,14 @@ class ReservationApiTest {
         long reservationId = Fixtures.createReservation(tableId, TestData.FUTURE_DATE);
 
         given()
-                .spec(Api.spec())
+                .spec(RequestSpecs.json())
         .when()
                 .delete("/api/reservations/{id}", reservationId)
         .then()
                 .statusCode(204)
                 .body(emptyString());
 
-        given().spec(Api.spec())
+        given().spec(RequestSpecs.json())
                 .when().get("/api/reservations/{id}", reservationId)
                 .then().spec(apiError(404));
     }
@@ -143,8 +146,8 @@ class ReservationApiTest {
     @DisplayName("R7 POST /api/reservations with no date and party size 0 returns 400 per field")
     void rejectsAnInvalidReservation() {
         given()
-                .spec(Api.spec())
-                .body(Map.of("tableId", 1, "partySize", 0, "guestName", ""))
+                .spec(RequestSpecs.json())
+                .body(TestDataReader.read("invalid-reservation.json"))
         .when()
                 .post("/api/reservations")
         .then()
@@ -157,8 +160,8 @@ class ReservationApiTest {
     @DisplayName("R8 POST /api/reservations for an unknown table returns 404")
     void returns404WhenReservingAnUnknownTable() {
         given()
-                .spec(Api.spec())
-                .body(TestData.reservation(UNKNOWN_ID, TestData.FUTURE_DATE, 2))
+                .spec(RequestSpecs.json())
+                .body(TestData.reservation(UNKNOWN_ID, TestData.FUTURE_DATE))
         .when()
                 .post("/api/reservations")
         .then()
@@ -169,7 +172,7 @@ class ReservationApiTest {
     @DisplayName("R9 GET /api/reservations/{id} for an unknown id returns 404")
     void returns404ForAnUnknownReservation() {
         given()
-                .spec(Api.spec())
+                .spec(RequestSpecs.json())
         .when()
                 .get("/api/reservations/{id}", UNKNOWN_ID)
         .then()
@@ -182,8 +185,8 @@ class ReservationApiTest {
         long tableId = Fixtures.createTable(4);
 
         given()
-                .spec(Api.spec())
-                .body(TestData.reservation(tableId, TestData.FUTURE_DATE, 2))
+                .spec(RequestSpecs.json())
+                .body(TestData.reservation(tableId, TestData.FUTURE_DATE))
         .when()
                 .put("/api/reservations/{id}", UNKNOWN_ID)
         .then()
@@ -194,7 +197,7 @@ class ReservationApiTest {
     @DisplayName("R11 DELETE /api/reservations/{id} for an unknown id returns 404")
     void returns404WhenDeletingAnUnknownReservation() {
         given()
-                .spec(Api.spec())
+                .spec(RequestSpecs.json())
         .when()
                 .delete("/api/reservations/{id}", UNKNOWN_ID)
         .then()
@@ -205,7 +208,7 @@ class ReservationApiTest {
     @DisplayName("R12 GET /api/reservations?date=not-a-date returns 400 naming the date")
     void rejectsAnInvalidDateFilter() {
         given()
-                .spec(Api.spec())
+                .spec(RequestSpecs.json())
                 .queryParam("date", "not-a-date")
         .when()
                 .get("/api/reservations")

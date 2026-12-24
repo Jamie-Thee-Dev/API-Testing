@@ -1,4 +1,4 @@
-package com.selassies.table.apitests.support;
+package api.utils;
 
 import com.atlassian.oai.validator.OpenApiInteractionValidator;
 import com.atlassian.oai.validator.report.LevelResolver;
@@ -16,15 +16,13 @@ import static com.atlassian.oai.validator.report.ValidationReport.Level.IGNORE;
  * 204, 400 and 404 responses of the tables and reservations endpoints (see TESTPLAN.md, known
  * findings); tests assert those statuses and their error shape explicitly instead.
  */
-final class ContractValidation {
-
-    private static final String DEFAULT_SPEC = "api/docs/openapi.yaml";
+public final class ContractValidation {
 
     private ContractValidation() {
     }
 
-    static OpenApiValidationFilter filter() {
-        Path spec = Path.of(Settings.get("CONTRACT_SPEC", DEFAULT_SPEC));
+    public static OpenApiValidationFilter filter() {
+        Path spec = Path.of(Config.contractSpec());
         OpenApiInteractionValidator validator = OpenApiInteractionValidator
                 .createForSpecificationUrl(spec.toUri().toString())
                 .withLevelResolver(LevelResolver.create()

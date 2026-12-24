@@ -1,4 +1,4 @@
-package com.selassies.table.apitests.support;
+package api.specs;
 
 import io.restassured.builder.ResponseSpecBuilder;
 import io.restassured.http.ContentType;
@@ -9,12 +9,13 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 
-/** The ApiError shape every error response must have, per the OpenAPI components. */
-public final class ApiErrors {
+/** Response checks shared by the tests. */
+public final class ResponseSpecs {
 
-    private ApiErrors() {
+    private ResponseSpecs() {
     }
 
+    /** The ApiError shape every error response must have, per the OpenAPI components. */
     public static ResponseSpecification apiError(int status) {
         return new ResponseSpecBuilder()
                 .expectStatusCode(status)

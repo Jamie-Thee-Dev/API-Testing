@@ -34,7 +34,7 @@ Swagger UI page.
 | REST Assured | 5.5.7 | HTTP calls and assertions |
 | OpenAPI request validator (Atlassian) | 3.0.0 | Checks every response against the API's `docs/openapi.yaml` |
 | Allure | 2.35.6 (Java), 2.46.2 (report) | Report with every request and response attached |
-| Docker | `maven:3.9.13-eclipse-temurin-21` image | Runs the suite in a container |
+| Docker and Compose | `maven:3.9.13-eclipse-temurin-21` image | Runs the API and the suite in containers |
 | GitHub Actions | | Runs everything on every push |
 
 ## Environment
@@ -51,9 +51,11 @@ mvn allure:report                         # writes target/site/allure-maven-plug
 `API_BASE_URL` (default `http://localhost:8080`) points the suite at another server.
 `CONTRACT_SPEC` (default `api/docs/openapi.yaml`) points it at the spec.
 
-In the pipeline, GitHub Actions checks out the API repository into `api/`, builds it, starts
-it, waits until `/v3/api-docs` answers, then runs the suite in Docker and uploads the Allure
-report.
+Both defaults live in `src/test/resources/config/dev.properties`.
+
+In the pipeline, GitHub Actions checks out the API repository into `api/` and runs
+`docker/docker-compose.yml`: one container starts the API, and once `/v3/api-docs` answers, a
+second runs the suite. The Allure report is uploaded whether the tests passed or not.
 
 ## Test data and independence
 

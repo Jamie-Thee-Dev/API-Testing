@@ -1,14 +1,15 @@
-package com.selassies.table.apitests;
+package api.tests.availability;
 
-import com.selassies.table.apitests.support.Api;
-import com.selassies.table.apitests.support.Fixtures;
-import com.selassies.table.apitests.support.TestData;
+import api.base.BaseTest;
+import api.specs.RequestSpecs;
+import api.utils.Fixtures;
+import api.utils.TestData;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import static com.selassies.table.apitests.support.ApiErrors.apiError;
+import static api.specs.ResponseSpecs.apiError;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
@@ -18,7 +19,7 @@ import static org.hamcrest.Matchers.not;
 
 @Epic("Selassie's Table API")
 @Feature("Availability")
-class AvailabilityApiTest {
+class AvailabilityApiTest extends BaseTest {
 
     @Test
     @DisplayName("A1 GET /api/availability includes a free table that seats the party")
@@ -26,7 +27,7 @@ class AvailabilityApiTest {
         long tableId = Fixtures.createTable(6);
 
         given()
-                .spec(Api.spec())
+                .spec(RequestSpecs.json())
                 .queryParam("date", TestData.FUTURE_DATE)
                 .queryParam("time", TestData.EVENING)
                 .queryParam("partySize", 5)
@@ -42,10 +43,10 @@ class AvailabilityApiTest {
     @DisplayName("A2 GET /api/availability leaves out a table booked for an overlapping time")
     void leavesOutABookedTable() {
         long tableId = Fixtures.createTable(4);
-        Fixtures.createBooking(tableId, TestData.EVENING);
+        Fixtures.createBooking(TestData.booking(tableId));
 
         given()
-                .spec(Api.spec())
+                .spec(RequestSpecs.json())
                 .queryParam("date", TestData.FUTURE_DATE)
                 .queryParam("time", "20:30")
                 .queryParam("partySize", 2)
@@ -62,7 +63,7 @@ class AvailabilityApiTest {
         long tableId = Fixtures.createTable(2);
 
         given()
-                .spec(Api.spec())
+                .spec(RequestSpecs.json())
                 .queryParam("date", TestData.FUTURE_DATE)
                 .queryParam("time", TestData.EVENING)
                 .queryParam("partySize", 3)
@@ -77,7 +78,7 @@ class AvailabilityApiTest {
     @DisplayName("A4 GET /api/availability without parameters returns 400 naming each one")
     void rejectsMissingParameters() {
         given()
-                .spec(Api.spec())
+                .spec(RequestSpecs.json())
         .when()
                 .get("/api/availability")
         .then()
@@ -91,7 +92,7 @@ class AvailabilityApiTest {
     @DisplayName("A5 GET /api/availability with party size 0 returns 400 naming partySize")
     void rejectsAPartySizeBelowOne() {
         given()
-                .spec(Api.spec())
+                .spec(RequestSpecs.json())
                 .queryParam("date", TestData.FUTURE_DATE)
                 .queryParam("time", TestData.EVENING)
                 .queryParam("partySize", 0)
@@ -106,7 +107,7 @@ class AvailabilityApiTest {
     @DisplayName("A6 GET /api/availability with time=evening returns 400 naming time")
     void rejectsATimeThatIsNotHoursAndMinutes() {
         given()
-                .spec(Api.spec())
+                .spec(RequestSpecs.json())
                 .queryParam("date", TestData.FUTURE_DATE)
                 .queryParam("time", "evening")
                 .queryParam("partySize", 2)

@@ -1,0 +1,31 @@
+# Starts the API from the api/ checkout, waits until it answers, then runs the suite against it.
+#   docker compose -f docker/docker-compose.yml up --build --exit-code-from tests
+services:
+  api:
+    image: maven:3.9.13-eclipse-temurin-21
+    working_dir: /app
+    volumes:
+      - ../api:/app
+      - maven-cache:/root/.m2
+    command: mvn -B -q spring-boot:run
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/v3/api-docs > /dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+      start_period: 30s
+
+  tests:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_BASE_URL: http://api:8080
+    volumes:
+      - ../target:/suite/target
+
+volumes:
+  maven-cache:

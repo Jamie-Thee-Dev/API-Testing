@@ -1,8 +1,10 @@
-package com.selassies.table.apitests;
+package api.tests.bookings;
 
-import com.selassies.table.apitests.support.Api;
-import com.selassies.table.apitests.support.Fixtures;
-import com.selassies.table.apitests.support.TestData;
+import api.base.BaseTest;
+import api.models.Booking;
+import api.specs.RequestSpecs;
+import api.utils.Fixtures;
+import api.utils.TestData;
 import io.qameta.allure.Epic;
 import io.qameta.allure.Feature;
 import io.restassured.response.Response;
@@ -11,7 +13,6 @@ import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -29,7 +30,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  */
 @Epic("Selassie's Table API")
 @Feature("Bookings under concurrent load")
-class BookingRaceTest {
+class BookingRaceTest extends BaseTest {
 
     private static final int SIMULTANEOUS_REQUESTS = 10;
     private static final int REPEATS = SIMULTANEOUS_REQUESTS - 1;
@@ -37,7 +38,7 @@ class BookingRaceTest {
     @Test
     @DisplayName("X1 Ten copies of one request sent at once create exactly one booking")
     void simultaneousRetriesCreateOneBooking() throws Exception {
-        Map<String, Object> booking = TestData.booking(Fixtures.createTable(4), TestData.EVENING);
+        Booking booking = TestData.booking(Fixtures.createTable(4));
         String key = TestData.newIdempotencyKey();
 
         List<Response> responses = sendAtOnce(() -> book(key, booking));
@@ -55,8 +56,7 @@ class BookingRaceTest {
     @Test
     @DisplayName("X2 Ten parties booking one table and time at once: one gets it, nine get 409")
     void simultaneousBookingsForOneSlotLetOneThrough() throws Exception {
-        long tableId = Fixtures.createTable(4);
-        Map<String, Object> booking = TestData.booking(tableId, TestData.EVENING);
+        Booking booking = TestData.booking(Fixtures.createTable(4));
 
         List<Response> responses = sendAtOnce(() -> book(TestData.newIdempotencyKey(), booking));
 
@@ -65,9 +65,8 @@ class BookingRaceTest {
                 () -> assertEquals(REPEATS, countWithStatus(responses, 409), "refused"));
     }
 
-    private static Response book(String idempotencyKey, Map<String, Object> booking) {
-        return given().spec(Api.spec())
-                .header("Idempotency-Key", idempotencyKey)
+    private static Response book(String idempotencyKey, Booking booking) {
+        return given().spec(RequestSpecs.booking(idempotencyKey))
                 .body(booking)
                 .when().post("/api/bookings");
     }
