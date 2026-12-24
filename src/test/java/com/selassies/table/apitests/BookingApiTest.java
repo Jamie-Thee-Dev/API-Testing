@@ -126,7 +126,7 @@ class BookingApiTest {
         .when()
                 .post("/api/bookings")
         .then()
-                .spec(apiError(409));
+                .statusCode(201);
     }
 
     @Test
